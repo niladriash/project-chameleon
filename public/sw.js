@@ -1,7 +1,7 @@
 /* Project Chameleon — Offline-first Service Worker */
 "use strict";
 
-const CACHE_NAME = "chameleon-v9";
+const CACHE_NAME = "chameleon-v10";
 const APP_SHELL = [
     "./",
     "./guide/",
@@ -11,6 +11,8 @@ const APP_SHELL = [
     "./assets/js/crypto.js",
     "./assets/js/codec.js",
     "./assets/js/mp3-parser.js",
+    "./assets/js/stego-header.js",
+    "./assets/js/stego-backends.js",
     "./assets/js/mp3-stego.js",
     "./assets/js/ui.js",
     "./assets/js/app.js",
