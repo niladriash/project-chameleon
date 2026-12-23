@@ -72,8 +72,10 @@ flowchart LR
 ## Project Layout
 
 ```text
-├── index.html               # Main landing page & studio (CSP + PWA manifest)
-├── howitworks.html          # Technical guide & flow diagrams
+├── index.html               # Main landing page & studio (clean root URL /)
+├── guide/
+│   └── index.html           # Technical guide & flow diagrams (clean URL /guide/)
+├── 404.html                 # Clean fallback page
 ├── manifest.json            # Web app manifest (PWA)
 ├── sw.js                    # Offline-first service worker
 ├── package.json             # Zero-dependency scripts (test, check, serve)

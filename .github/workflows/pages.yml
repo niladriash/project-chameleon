@@ -36,8 +36,8 @@ jobs:
       - name: Stage static site bundle
         run: |
           mkdir -p _site
-          cp index.html howitworks.html manifest.json sw.js .nojekyll _site/
-          cp -r css js img _site/
+          cp index.html 404.html manifest.json sw.js .nojekyll _site/
+          cp -r guide css js img _site/
 
       - uses: actions/configure-pages@v5
 

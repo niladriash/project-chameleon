@@ -609,6 +609,11 @@ textarea.form-control {
     border-radius: var(--radius);
 }
 
+.not-found-card {
+    text-align: center;
+    margin-top: 64px;
+}
+
 .card h1,
 .card h2 {
     margin-top: 0;

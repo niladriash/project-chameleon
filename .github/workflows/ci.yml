@@ -28,12 +28,14 @@ jobs:
           from pathlib import Path
           root = Path(".")
           missing = []
-          for html in ("index.html", "howitworks.html"):
-              text = (root / html).read_text(encoding="utf-8")
-              for m in re.finditer(r'(?:href|src)="(\./[^"#]+)"', text):
-                  rel = m.group(1)[2:]
-                  if not (root / rel).is_file():
-                      missing.append((html, rel))
+          for html in ("index.html", "guide/index.html", "404.html"):
+              p = root / html
+              text = p.read_text(encoding="utf-8")
+              for m in re.finditer(r'(?:href|src)="((?:\.\./|\./)[^"#]*)"', text):
+                  ref = m.group(1)
+                  target = (p.parent / ref).resolve()
+                  if not target.exists():
+                      missing.append((html, ref))
           if missing:
               print("Broken local refs:", missing)
               sys.exit(1)
