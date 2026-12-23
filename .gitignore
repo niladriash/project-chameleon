@@ -1,5 +1,6 @@
 # Tooling & generated outputs
 graphify-out/
+.antigravityignore
 node_modules/
 dist/
 build/

@@ -3,9 +3,9 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-const MP3Parser = require("../js/mp3-parser.js");
-const MP3Stego = require("../js/mp3-stego.js");
-const ChameleonCrypto = require("../js/crypto.js");
+const MP3Parser = require("../public/assets/js/mp3-parser.js");
+const MP3Stego = require("../public/assets/js/mp3-stego.js");
+const ChameleonCrypto = require("../public/assets/js/crypto.js");
 
 /**
  * Build a synthetic valid MPEG-1 Layer III 128 kbps 44.1 kHz MP3 buffer

@@ -9,7 +9,7 @@
   },
   "scripts": {
     "test": "node --test tests/test-core.js tests/test-ui.js tests/test-features.js",
-    "check": "node --check js/crypto.js && node --check js/codec.js && node --check js/mp3-parser.js && node --check js/mp3-stego.js && node --check js/ui.js && node --check js/app.js && node --check sw.js",
-    "serve": "python -m http.server 8000"
+    "check": "node --check public/assets/js/crypto.js && node --check public/assets/js/codec.js && node --check public/assets/js/mp3-parser.js && node --check public/assets/js/mp3-stego.js && node --check public/assets/js/ui.js && node --check public/assets/js/app.js && node --check public/sw.js",
+    "serve": "python -m http.server 8000 --directory public"
   }
 }

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./img/Chameleon-logos.webp" alt="Project Chameleon logo" width="120">
+  <img src="./public/assets/img/Chameleon-logos.webp" alt="Project Chameleon logo" width="120">
 </p>
 
 <h1 align="center">Project Chameleon</h1>
@@ -53,7 +53,7 @@
 
 | Embed & Encrypt | Extract & Decrypt |
 | :---: | :---: |
-| <img src="./img/image4.webp" alt="Embedding flowchart" width="320"> | <img src="./img/image5.webp" alt="Extraction flowchart" width="320"> |
+| <img src="./public/assets/img/image4.webp" alt="Embedding flowchart" width="320"> | <img src="./public/assets/img/image5.webp" alt="Extraction flowchart" width="320"> |
 
 ## Architecture
 
@@ -77,29 +77,28 @@ flowchart LR
 ## Project Layout
 
 ```text
-├── index.html               # Main landing page & studio (clean root URL /)
-├── guide/
-│   └── index.html           # Technical guide & flow diagrams (clean URL /guide/)
-├── 404.html                 # Clean fallback page
-├── manifest.json            # Web app manifest (PWA)
-├── sw.js                    # Offline-first service worker
+├── .github/workflows/       # CI & automated GitHub Pages deployment
+├── .gitignore
+├── LICENSE                  # MIT License
 ├── package.json             # Zero-dependency scripts (test, check, serve)
+├── README.md
 ├── SECURITY.md              # Threat model & cryptographic design
-├── .github/workflows/ci.yml # Automated syntax, unit test & link checks
-├── css/
-│   └── style.css            # Dependency-free responsive dark theme
-├── js/
-│   ├── crypto.js            # Web Crypto API (PBKDF2-SHA256 + AES-256-GCM)
-│   ├── codec.js             # deflate-raw compression + binary file envelope
-│   ├── mp3-parser.js        # Hardened MPEG-1/2/2.5 Layer III parser
-│   ├── mp3-stego.js         # 'CHM1' stego engine + CRC-32
-│   ├── ui.js                # Drag/drop, UTF-8 byte counter, clipboard, downloads
-│   └── app.js               # Controller (zero inline handlers)
-├── img/                     # WebP diagrams & logo + SVG icon + favicon
+├── public/                  # Deployable web app (served directly by Pages)
+│   ├── .nojekyll
+│   ├── 404.html
+│   ├── index.html           # Landing page & studio (clean URL: /)
+│   ├── manifest.json        # Web app manifest (PWA)
+│   ├── sw.js                # Service worker (network-first HTML, cache-first assets)
+│   ├── guide/
+│   │   └── index.html       # Technical guide & flow diagrams (clean URL: /guide/)
+│   └── assets/
+│       ├── css/style.css    # Dependency-free responsive dark theme
+│       ├── img/             # WebP diagrams & logo, SVG icon, favicon
+│       └── js/              # crypto, codec, mp3-parser, mp3-stego, ui, app
 └── tests/
     ├── test-core.js         # Parser, stego, crypto & E2E tests
-    ├── test-ui.js           # UTF-8 truncation & formatting utility tests
-    └── test-features.js     # Compression, file envelope, MPEG-2.5 & resync tests
+    ├── test-ui.js           # UTF-8 truncation & formatting tests
+    └── test-features.js     # Compression, file envelope, scattering & ID3v2 PRIV tests
 ```
 
 ## Binary Format

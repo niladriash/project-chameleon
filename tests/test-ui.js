@@ -3,7 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-const UI = require("../js/ui.js");
+const UI = require("../public/assets/js/ui.js");
 
 test("getUtf8ByteLength counts multi-byte characters accurately", () => {
     assert.equal(UI.getUtf8ByteLength(""), 0);

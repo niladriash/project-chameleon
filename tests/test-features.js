@@ -3,10 +3,10 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-const Codec = require("../js/codec.js");
-const ChameleonCrypto = require("../js/crypto.js");
-const MP3Parser = require("../js/mp3-parser.js");
-const MP3Stego = require("../js/mp3-stego.js");
+const Codec = require("../public/assets/js/codec.js");
+const ChameleonCrypto = require("../public/assets/js/crypto.js");
+const MP3Parser = require("../public/assets/js/mp3-parser.js");
+const MP3Stego = require("../public/assets/js/mp3-stego.js");
 
 function buildMpeg1(frameCount) {
     const h = [0xFF, 0xFB, 0x90, 0x00]; // 128 kbps 44.1 kHz (417 B)

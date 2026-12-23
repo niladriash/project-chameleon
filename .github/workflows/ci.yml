@@ -26,7 +26,7 @@ jobs:
           python3 - <<'EOF'
           import re, sys
           from pathlib import Path
-          root = Path(".")
+          root = Path("public")
           missing = []
           for html in ("index.html", "guide/index.html", "404.html"):
               p = root / html

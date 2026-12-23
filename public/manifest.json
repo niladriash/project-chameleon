@@ -9,7 +9,7 @@
   "theme_color": "#262239",
   "icons": [
     {
-      "src": "./img/Chameleon-logos.webp",
+      "src": "./assets/img/Chameleon-logos.webp",
       "sizes": "1200x1200",
       "type": "image/webp"
     }
