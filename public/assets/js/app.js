@@ -115,21 +115,44 @@
 
     function getStorageChoice() {
         var mode = el.storageMode.value;
+        var storage = "frame-header";
+        if (mode === "id3-priv" || mode === "eof-append" || mode === "inter-frame") {
+            storage = mode;
+        }
         return {
-            storage: mode === "id3-priv" ? "id3-priv" : "frame-header",
+            mode: mode,
+            storage: storage,
             stealth: mode === "stealth",
-            isId3: mode === "id3-priv"
+            isFrameHeader: storage === "frame-header",
+            isHighCap: storage !== "frame-header"
         };
+    }
+
+    function formatStorageLabel(info) {
+        if (info.storage === "id3-priv") return "ID3v2 PRIV";
+        if (info.storage === "eof-append") return "EOF Append";
+        if (info.storage === "inter-frame") return "Inter-Frame";
+        return info.stealth ? "Stealth" : "Standard";
     }
 
     function updateStorageUI() {
         var choice = getStorageChoice();
-        el.scatterWrap.hidden = choice.isId3;
-        if (choice.isId3) {
+        el.scatterWrap.hidden = !choice.isFrameHeader;
+        if (!choice.isFrameHeader) {
             el.scatterToggle.checked = false;
+        }
+        if (choice.storage === "id3-priv") {
             el.storageHint.textContent =
                 "ID3v2 PRIV stores up to 20 MB with zero audio frame changes. Visible to tag inspectors — use a strong password.";
             el.storageHint.classList.add("is-warn");
+        } else if (choice.storage === "eof-append") {
+            el.storageHint.textContent =
+                "EOF Append adds payload after the last MP3 frame (before ID3v1). Zero audio/tag changes; increases file size.";
+            el.storageHint.classList.remove("is-warn");
+        } else if (choice.storage === "inter-frame") {
+            el.storageHint.textContent =
+                "Inter-Frame distributes sync-safe Base64 chunks (no 0xFF bytes) between MP3 frames. Zero header/tag edits.";
+            el.storageHint.classList.remove("is-warn");
         } else if (choice.stealth) {
             el.storageHint.textContent =
                 "Stealth writes only to the MPEG private bit (1 bit/frame). Zero changes to emphasis, copyright, or original flags.";
@@ -144,9 +167,16 @@
     function getEffectiveCapacity() {
         if (!state.stego) return 0;
         var choice = getStorageChoice();
-        var rawCap = choice.isId3
-            ? Stego.ID3_MAX_PAYLOAD
-            : state.stego.getCapacityBytes(choice.stealth);
+        var rawCap = 0;
+        if (choice.storage === "id3-priv") {
+            rawCap = Stego.ID3_MAX_PAYLOAD;
+        } else if (choice.storage === "eof-append") {
+            rawCap = Stego.EOF_MAX_PAYLOAD;
+        } else if (choice.storage === "inter-frame") {
+            rawCap = state.stego.getInterFrameCapacityBytes();
+        } else {
+            rawCap = state.stego.getCapacityBytes(choice.stealth);
+        }
         var overhead = el.encPwd.value.length > 0 ? CryptoMod.OVERHEAD_BYTES : 0;
         return Math.max(0, rawCap - overhead);
     }
@@ -155,7 +185,7 @@
         var choice = getStorageChoice();
         var maxBytes = getEffectiveCapacity();
         var note = el.encPwd.value.length > 0 ? " (includes 44 B AES-GCM overhead)" : "";
-        var capLabel = choice.isId3 ? UI.formatBytes(maxBytes) : maxBytes + " B";
+        var capLabel = choice.isHighCap ? UI.formatBytes(maxBytes) : maxBytes + " B";
         if (state.payloadMode === "file") {
             var packedSize = state.secretFile
                 ? Codec.packFile(state.secretFile.name, state.secretFile.type, state.secretFile.bytes).length
@@ -168,17 +198,17 @@
         }
 
         var byteLen = UI.getUtf8ByteLength(el.embedMessage.value);
-        // Allow typing beyond raw capacity when compression is enabled or in ID3v2 mode.
-        if (!choice.isId3 && !el.compressToggle.checked && byteLen > maxBytes) {
+        // Allow typing beyond raw capacity when compression is enabled or in high-capacity modes.
+        if (!choice.isHighCap && !el.compressToggle.checked && byteLen > maxBytes) {
             el.embedMessage.value = UI.truncateUtf8(el.embedMessage.value, maxBytes);
             byteLen = UI.getUtf8ByteLength(el.embedMessage.value);
         }
         var remaining = maxBytes - byteLen;
         el.byteCounter.textContent =
             (remaining >= 0
-                ? "Remaining: " + (choice.isId3 ? UI.formatBytes(remaining) : remaining + " B") + " / " + capLabel
+                ? "Remaining: " + (choice.isHighCap ? UI.formatBytes(remaining) : remaining + " B") + " / " + capLabel
                 : "Raw: " + byteLen + " / " + maxBytes + " bytes (will compress on embed)") + note;
-        el.byteCounter.classList.toggle("is-full", !choice.isId3 && remaining <= 0 && maxBytes > 0);
+        el.byteCounter.classList.toggle("is-full", !choice.isHighCap && remaining <= 0 && maxBytes > 0);
     }
 
     function describeMeta(meta) {
@@ -250,7 +280,7 @@
                 if (state.embeddedInfo) {
                     var info = state.embeddedInfo;
                     var tags = [
-                        info.storage === "id3-priv" ? "ID3v2 PRIV" : (info.stealth ? "Stealth" : "Standard"),
+                        formatStorageLabel(info),
                         info.isFile ? "File" : "Text",
                         info.encrypted ? "Encrypted" : "Unencrypted"
                     ];
@@ -275,9 +305,11 @@
                 } else {
                     var stdCap = stego.getCapacityBytes(false);
                     var stealthCap = stego.getCapacityBytes(true);
+                    var interCap = stego.getInterFrameCapacityBytes();
                     el.embedFileMeta.textContent =
                         describeMeta(meta) +
-                        " · Max: " + stealthCap + " B (Stealth) / " + stdCap + " B (Standard) / 20 MB (ID3v2 PRIV)";
+                        " · Max: " + stealthCap + " B (Stealth) / " + stdCap + " B (Standard) / " +
+                        UI.formatBytes(interCap) + " (Inter-Frame) / 20 MB (EOF / ID3v2)";
                     el.embedMessage.value = "";
                     el.encPwd.value = "";
                     state.secretFile = null;
@@ -338,7 +370,7 @@
 
         var password = el.encPwd.value;
         var choice = getStorageChoice();
-        var wantScatter = !choice.isId3 && el.scatterToggle.checked;
+        var wantScatter = choice.isFrameHeader && el.scatterToggle.checked;
 
         if (wantScatter && !password) {
             UI.showStatus(el.status, "Enter a password (min 8 chars) to enable keyed frame scattering.", "warning");
@@ -395,9 +427,9 @@
             var ratioNote = compResult.compressed
                 ? " (compressed from " + rawPayload.length + " B → " + compResult.bytes.length + " B)"
                 : "";
-            var modeLabel = choice.isId3
-                ? "ID3v2 PRIV"
-                : (choice.stealth ? "Stealth" : "Standard") + (wantScatter ? " + Scattered" : "");
+            var modeLabel = choice.isFrameHeader
+                ? (choice.stealth ? "Stealth" : "Standard") + (wantScatter ? " + Scattered" : "")
+                : formatStorageLabel({ storage: choice.storage, stealth: false });
             UI.showStatus(
                 el.status,
                 "Embedded " + finalPayload.length + " B" + ratioNote + " · " +

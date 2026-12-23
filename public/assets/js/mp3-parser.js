@@ -99,6 +99,8 @@
         this._start = 0;
         this._end = this._buffer.byteLength;
         this._frames = [];
+        this._frameLengths = [];
+        this._hasId3v1 = false;
         this._durationSeconds = 0;
         this._sampleRate = 0;
         this._version = null;
@@ -126,6 +128,7 @@
         // Skip trailing ID3v1 tag if present
         if (end - pos >= 128 && readAscii(buf, end - 128, 3) === "TAG") {
             this._end = end - 128;
+            this._hasId3v1 = true;
         }
     };
 
@@ -134,6 +137,7 @@
         var pos = this._start;
         var end = this._end;
         var frames = [];
+        var frameLengths = [];
         var duration = 0;
         var firstInfo = null;
 
@@ -172,11 +176,13 @@
                 if (!resynced) break;
             }
             frames.push(pos);
+            frameLengths.push(info.frameLength);
             duration += info.samplesPerFrame / info.sampleRate;
             pos += info.frameLength;
         }
 
         this._frames = frames;
+        this._frameLengths = frameLengths;
         this._durationSeconds = duration;
         this._sampleRate = firstInfo.sampleRate;
         this._version = firstInfo.version;
@@ -184,6 +190,22 @@
 
     MP3Parser.prototype.getFrameCount = function () {
         return this._frames.length;
+    };
+
+    MP3Parser.prototype.getFrameBounds = function (frameIndex) {
+        var offset = this._frames[frameIndex];
+        if (offset === undefined) {
+            throw new RangeError("Frame index out of bounds: " + frameIndex);
+        }
+        return { offset: offset, length: this._frameLengths[frameIndex] };
+    };
+
+    MP3Parser.prototype.getAudioEnd = function () {
+        return this._end;
+    };
+
+    MP3Parser.prototype.hasId3v1 = function () {
+        return this._hasId3v1;
     };
 
     MP3Parser.prototype.getMetadata = function () {

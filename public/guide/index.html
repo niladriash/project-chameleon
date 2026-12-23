@@ -44,10 +44,12 @@
           <code>CHM1</code> header and IEEE <code>CRC-32</code> checksum.
         </p>
 
-        <h2>Storage Modes</h2>
+        <h2>Algorithms &amp; Storage Modes</h2>
         <ul>
           <li><strong>Stealth (1 bit/frame)</strong> — uses only the MPEG private bit. Leaves emphasis, copyright, and original flags untouched.</li>
           <li><strong>Standard (5 bits/frame)</strong> — higher frame-header capacity. Pair with <strong>Keyed frame scattering</strong> + password to shuffle payload positions.</li>
+          <li><strong>Inter-Frame Padding</strong> — distributes sync-safe Base64 chunks (<code>\0CH1</code>, zero <code>0xFF</code> bytes) evenly between MP3 frames. Zero header or tag edits.</li>
+          <li><strong>EOF Append</strong> — appends a CRC-32–protected trailer after the last audio frame (before any ID3v1 <code>TAG</code>). Up to 20 MB, zero audio/tag edits.</li>
           <li><strong>High-Capacity (<code>ID3v2 PRIV</code>)</strong> — stores up to 20 MB in a standard ID3v2.3/v2.4 <code>PRIV</code> frame while preserving existing tags and audio frames. Visible to tag inspectors, so always use a password.</li>
         </ul>
 

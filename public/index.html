@@ -111,11 +111,17 @@
           </div>
 
           <div class="field-group">
-            <label for="storageMode" class="file-picker-label">Storage mode</label>
+            <label for="storageMode" class="file-picker-label">Algorithm / Storage mode</label>
             <select id="storageMode" class="form-control">
-              <option value="stealth">Stealth — 1 bit/frame (private bit only, zero metadata changes)</option>
-              <option value="standard" selected>Standard — 5 bits/frame (higher frame-header capacity)</option>
-              <option value="id3-priv">High-Capacity — ID3v2 PRIV (up to 20 MB, zero audio edits)</option>
+              <optgroup label="Frame-Header Bits (Invisible to tag viewers)">
+                <option value="stealth">Stealth — Private bit only (1 bit/frame)</option>
+                <option value="standard" selected>Standard — Frame header bits (5 bits/frame)</option>
+              </optgroup>
+              <optgroup label="Distributed &amp; Container Algorithms">
+                <option value="inter-frame">Inter-Frame Padding — Distributed sync-safe chunks</option>
+                <option value="eof-append">EOF Append — Trailer after last MP3 frame (up to 20 MB)</option>
+                <option value="id3-priv">ID3v2 PRIV — Metadata container frame (up to 20 MB)</option>
+              </optgroup>
             </select>
             <p id="storageHint" class="field-hint">Frame-header mode: keeps payload invisible to casual tag viewers.</p>
           </div>

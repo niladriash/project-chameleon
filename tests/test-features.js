@@ -197,3 +197,79 @@ test("ID3v2 PRIV preserves existing ID3v2.3 metadata frame", () => {
     assert.equal(reader.getEmbeddedInfo().storage, "id3-priv");
     assert.equal(new TextDecoder().decode(reader.extract().bytes), "preserved metadata test");
 });
+
+test("EOF Append embeds payload cleanly while preserving audio frames and ID3v1 tag", async () => {
+    const audio = buildMpeg1(20);
+    const id3v1 = new Uint8Array(128);
+    id3v1[0] = 0x54; id3v1[1] = 0x41; id3v1[2] = 0x47; // "TAG"
+    id3v1[3] = 0x48; id3v1[4] = 0x69; // title "Hi"
+    const mp3 = new Uint8Array(audio.length + id3v1.length);
+    mp3.set(audio, 0);
+    mp3.set(id3v1, audio.length);
+
+    const payload = new TextEncoder().encode("EOF trailer secret message! ".repeat(50));
+    const enc = await ChameleonCrypto.encrypt(payload, "eof-pass-12345");
+
+    const writer = new MP3Stego("track.mp3", mp3);
+    writer.embed(enc, { storage: "eof-append", encrypted: true });
+    const out = writer.getRaw();
+
+    // Audio frames & trailing ID3v1 TAG remain byte-for-byte intact.
+    assert.deepEqual(out.subarray(0, audio.length), audio);
+    assert.deepEqual(out.subarray(out.length - 128), id3v1);
+
+    const reader = new MP3Stego("track-stego.mp3", out);
+    const info = reader.getEmbeddedInfo();
+    assert.equal(info.storage, "eof-append");
+    assert.equal(info.encrypted, true);
+
+    const extracted = reader.extract();
+    const dec = await ChameleonCrypto.decrypt(extracted.bytes, "eof-pass-12345");
+    assert.equal(new TextDecoder().decode(dec), new TextDecoder().decode(payload));
+
+    // Tamper check triggers CRC-32 mismatch
+    const tampered = new Uint8Array(out);
+    tampered[audio.length + 5] ^= 0xFF;
+    assert.throws(() => new MP3Stego("bad.mp3", tampered).extract(), /CRC-32 mismatch/);
+});
+
+test("Inter-Frame distributes sync-safe chunks (no 0xFF bytes) across MP3 frames", async () => {
+    const audio = buildMpeg1(60);
+    const rawMsg = "Inter-frame distributed padding test! ".repeat(25);
+    const enc = await ChameleonCrypto.encrypt(new TextEncoder().encode(rawMsg), "inter-frame-pass-9");
+
+    const writer = new MP3Stego("inter.mp3", audio);
+    writer.embed(enc, { storage: "inter-frame", encrypted: true });
+    const out = writer.getRaw();
+
+    // MP3Parser still sees exact original frame count (zero false syncwords).
+    const parsed = new MP3Parser(out);
+    assert.equal(parsed.getFrameCount(), 60);
+
+    // Confirm every inserted inter-frame byte is strictly < 0x80 (sync-safe)
+    let insertedBytes = 0;
+    let gapsUsed = 0;
+    for (let i = 0; i < 59; i++) {
+        const cur = parsed.getFrameBounds(i);
+        const next = parsed.getFrameBounds(i + 1);
+        const gapStart = cur.offset + cur.length;
+        if (next.offset > gapStart) {
+            gapsUsed++;
+            for (let p = gapStart; p < next.offset; p++) {
+                insertedBytes++;
+                assert.ok(out[p] < 0x80, "Inserted byte must be sync-safe (< 0x80)");
+            }
+        }
+    }
+    assert.ok(insertedBytes > 0);
+    assert.ok(gapsUsed > 5, "Chunks should be distributed across multiple frames");
+
+    const reader = new MP3Stego("inter-stego.mp3", out);
+    const info = reader.getEmbeddedInfo();
+    assert.equal(info.storage, "inter-frame");
+    assert.equal(info.encrypted, true);
+
+    const extracted = reader.extract();
+    const dec = await ChameleonCrypto.decrypt(extracted.bytes, "inter-frame-pass-9");
+    assert.equal(new TextDecoder().decode(dec), rawMsg);
+});

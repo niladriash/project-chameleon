@@ -18,7 +18,7 @@
   <img alt="Zero Dependencies" src="https://img.shields.io/badge/dependencies-0-2ecc71">
   <img alt="Web Crypto AES-256-GCM" src="https://img.shields.io/badge/crypto-AES--256--GCM-3498db">
   <img alt="Offline PWA" src="https://img.shields.io/badge/PWA-offline--first-138673">
-  <img alt="Tests Passing" src="https://img.shields.io/badge/tests-21%20passing-2ecc71">
+  <img alt="Tests Passing" src="https://img.shields.io/badge/tests-23%20passing-2ecc71">
   <img alt="MIT License" src="https://img.shields.io/badge/license-MIT-f39367">
 </p>
 
@@ -43,11 +43,13 @@
 
 ## Storage Mode Comparison
 
-| Mode | Where Data Lives | Capacity (3-min 128 kbps MP3) | Modifies Audio Header Metadata? | Keyed Scattering? | Visible to Tag Viewers? |
+| Algorithm / Mode | Where Data Lives | Capacity (3-min 128 kbps MP3) | Modifies Audio Header Metadata? | Keyed Scattering? | Visible to Tag Viewers? |
 | --- | --- | --- | --- | --- | --- |
 | **Stealth** | MPEG private bit (`1 bit/frame`) | ~850 B raw (~2 KB compressed) | No | Optional | No |
 | **Standard** | Header bits (`5 bits/frame`) | ~4.2 KB raw (~10 KB compressed) | Yes (copyright/original/emphasis) | Optional | No |
-| **High-Capacity** | `ID3v2.3/v2.4 PRIV` frame | Up to **20 MB** | No (0 audio frames touched) | N/A | Yes (use password) |
+| **Inter-Frame Padding** | Sync-safe chunks between MP3 frames | ~4 MB (up to 5 MB cap) | No (0 header/tag edits) | N/A | No |
+| **EOF Append** | Trailer after last frame (pre-ID3v1) | Up to **20 MB** | No (0 audio/tag edits) | N/A | No |
+| **ID3v2 `PRIV`** | `ID3v2.3/v2.4 PRIV` frame | Up to **20 MB** | No (0 audio frames touched) | N/A | Yes (use password) |
 
 ## Flow Diagrams
 
