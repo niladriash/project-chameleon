@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; media-src 'self' blob:; connect-src 'self';">
+  <title>Project Chameleon — MP3 Audio Steganography</title>
+  <meta name="description"
+    content="Hide secret text messages inside MP3 files locally in your browser with optional AES-256-GCM encryption.">
+  <meta name="keywords" content="Steganography, Audio, MP3, AES-GCM, Privacy">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Audiowide&family=Kdam+Thmor+Pro&display=swap" rel="stylesheet">
+  <meta name="theme-color" content="#262239">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/x-icon" href="./img/favicon.ico">
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+
+<body>
+  <div class="container">
+    <header class="site-header">
+      <a class="brand" href="./index.html">
+        <img src="./img/Chameleon-logos.webp" alt="">
+        <span>CHAMELEON</span>
+      </a>
+      <nav class="navMenu" aria-label="Primary">
+        <a href="./index.html" aria-current="page">Home</a>
+        <a href="#studio">Studio</a>
+        <a href="./howitworks.html">Guide</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero" aria-label="Introduction">
+        <h1 class="header-title">PROJECT CHAMELEON</h1>
+        <p class="subtitle">
+          Hide encrypted messages inside ordinary MP3 audio files — directly in your browser.
+          Zero servers, zero uploads, zero external JavaScript dependencies.
+        </p>
+        <div class="badge-row">
+          <span class="pill">100% Client-Side</span>
+          <span class="pill">PBKDF2 + AES-256-GCM</span>
+          <span class="pill">CRC-32 Integrity</span>
+          <span class="pill">Stealth &amp; Standard Modes</span>
+        </div>
+      </section>
+
+      <section id="studio" class="studio-card" aria-label="MP3 Steganography Studio">
+        <div class="studio-header">
+          <h2>Steganography Studio</h2>
+          <span class="studio-note">Auto-detects Embed / Extract</span>
+        </div>
+
+        <div id="statusBanner" class="status-banner" role="status" aria-live="polite" hidden></div>
+
+        <div id="dropSection">
+          <div id="dropArea" role="button" tabindex="0" aria-label="Drop an MP3 file here or press Enter to select one">
+            <img src="./img/mp3.svg" class="mp3" alt="MP3 file icon">
+            <span class="drop-hint">Drop an MP3 file here, or</span>
+            <button id="selectFileBtn" type="button" class="btn">Select MP3 File</button>
+            <input id="fileInput" type="file" accept=".mp3,audio/mpeg" class="visually-hidden">
+          </div>
+
+          <div class="flow-hints" aria-hidden="true">
+            <div class="flow-hint">
+              <strong>Clean MP3 → Encrypt &amp; Hide</strong>
+              Opens the embedding panel to hide and optionally encrypt your message.
+            </div>
+            <div class="flow-hint">
+              <strong>Encoded MP3 → Extract &amp; Decrypt</strong>
+              Detects the <code>CHM1</code> header and opens the extraction panel automatically.
+            </div>
+          </div>
+        </div>
+
+        <section id="embedSection" class="panel" aria-label="Embed secret message" hidden>
+          <h3 class="panel-heading">Embed &amp; Encrypt Payload</h3>
+          <p id="embedFileMeta" class="file-meta"></p>
+
+          <div class="segmented" role="group" aria-label="Payload type">
+            <button id="modeTextBtn" type="button" class="seg-btn is-active" aria-pressed="true">Text Message</button>
+            <button id="modeFileBtn" type="button" class="seg-btn" aria-pressed="false">Secret File</button>
+          </div>
+
+          <div id="textInputWrap" class="panel">
+            <label for="embedMessage" class="visually-hidden">Secret message</label>
+            <textarea id="embedMessage" class="form-control" placeholder="Type your secret message here…"></textarea>
+            <div class="row-between">
+              <span id="byteCounter" class="counter" aria-live="polite">Remaining: 0 bytes</span>
+              <button id="clearBtn" type="button" class="btn btn-secondary">Clear</button>
+            </div>
+          </div>
+
+          <div id="fileInputWrap" class="file-picker" hidden>
+            <label for="secretFileInput" class="file-picker-label">Choose a small file to hide inside the MP3</label>
+            <input id="secretFileInput" type="file" class="form-control">
+            <p id="secretFileMeta" class="file-meta">No file selected.</p>
+          </div>
+
+          <div class="field-group">
+            <label for="storageMode" class="file-picker-label">Storage mode</label>
+            <select id="storageMode" class="form-control">
+              <option value="stealth">Stealth — 1 bit/frame (private bit only, zero metadata changes)</option>
+              <option value="standard" selected>Standard — 5 bits/frame (higher frame-header capacity)</option>
+              <option value="id3-priv">High-Capacity — ID3v2 PRIV (up to 20 MB, zero audio edits)</option>
+            </select>
+            <p id="storageHint" class="field-hint">Frame-header mode: keeps payload invisible to casual tag viewers.</p>
+          </div>
+
+          <label class="mode-toggle" title="Uses native deflate-raw compression before encrypting when the compressed output is smaller.">
+            <input id="compressToggle" type="checkbox" checked>
+            <span>Compress before embedding (deflate-raw, ~2–3× text capacity)</span>
+          </label>
+
+          <label id="scatterWrap" class="mode-toggle" title="Shuffles payload frame order using a password-derived SHA-256 seed so bits are not stored sequentially.">
+            <input id="scatterToggle" type="checkbox">
+            <span>Keyed frame scattering (requires password; kills sequential signature)</span>
+          </label>
+
+          <label for="encPwd" class="visually-hidden">Optional encryption password</label>
+          <input id="encPwd" type="password" class="form-control" autocomplete="new-password"
+            placeholder="Password (optional, min 8 characters)">
+
+          <div class="row-inline">
+            <button id="embedBtn" type="button" class="btn btn-grow">Embed &amp; Preview</button>
+            <button id="downloadStegoBtn" type="button" class="btn" hidden>Download -stego.mp3</button>
+            <button id="embedResetBtn" type="button" class="btn btn-secondary">Choose Another File</button>
+          </div>
+
+          <div id="audioPreviewWrap" class="audio-preview" hidden>
+            <div class="audio-item">
+              <label for="origAudio">A · Original MP3</label>
+              <audio id="origAudio" controls preload="metadata"></audio>
+            </div>
+            <div id="stegoAudioWrap" class="audio-item" hidden>
+              <label for="stegoAudio">B · Encoded (-stego.mp3)</label>
+              <audio id="stegoAudio" controls preload="metadata"></audio>
+            </div>
+          </div>
+        </section>
+
+        <section id="extractSection" class="panel" aria-label="Extract secret message" hidden>
+          <h3 class="panel-heading">Extract &amp; Decrypt Payload</h3>
+          <p id="extractFileMeta" class="file-meta"></p>
+
+          <div id="extractedTextWrap" class="panel">
+            <label for="extractMessage" class="visually-hidden">Extracted message</label>
+            <textarea id="extractMessage" class="form-control" placeholder="* Your hidden message will appear here *"
+              readonly></textarea>
+            <button id="copyBtn" type="button" class="btn btn-block">Copy Message</button>
+          </div>
+
+          <div id="extractedFileWrap" class="file-picker" hidden>
+            <p id="extractedFileMeta" class="file-meta"></p>
+            <button id="downloadExtractedBtn" type="button" class="btn btn-block">Download Extracted File</button>
+          </div>
+
+          <div id="decPwdWrap">
+            <label for="decPwd" class="visually-hidden">Decryption password</label>
+            <input id="decPwd" type="password" class="form-control" autocomplete="current-password"
+              placeholder="Password required to decrypt">
+          </div>
+
+          <div class="row-inline">
+            <button id="extractBtn" type="button" class="btn btn-grow">Extract</button>
+            <button id="extractResetBtn" type="button" class="btn btn-secondary">Choose Another File</button>
+          </div>
+        </section>
+      </section>
+
+      <section id="how" class="landing-section" aria-labelledby="stepsTitle">
+        <h2 id="stepsTitle" class="section-title">How It Works</h2>
+        <div class="steps-grid">
+          <article class="info-card">
+            <span class="step-num">01</span>
+            <h3>Load an MP3</h3>
+            <p>Drop any MPEG-1, 2, or 2.5 Layer III audio file. Chameleon parses frames locally and auto-detects hidden payloads.</p>
+          </article>
+          <article class="info-card">
+            <span class="step-num">02</span>
+            <h3>Encrypt &amp; Embed</h3>
+            <p>Protect text with PBKDF2-SHA256 + AES-256-GCM, then store bits inside frame headers in Standard or Stealth mode.</p>
+          </article>
+          <article class="info-card">
+            <span class="step-num">03</span>
+            <h3>Share &amp; Reveal</h3>
+            <p>Download your <code>-stego.mp3</code> file. Drop it back here anytime to verify CRC-32 integrity and recover the message.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="landing-section" aria-labelledby="featuresTitle">
+        <h2 id="featuresTitle" class="section-title">Built for Privacy &amp; Reliability</h2>
+        <div class="features-grid">
+          <article class="info-card">
+            <h3>Authenticated Encryption</h3>
+            <p>210,000-iteration PBKDF2 key derivation with random 16-byte salt, 12-byte IV, and 128-bit GCM authentication tag.</p>
+          </article>
+          <article class="info-card">
+            <h3>Stealth &amp; Standard Modes</h3>
+            <p>Choose 5 bits/frame for maximum text capacity, or 1 bit/frame using only the MPEG private bit to leave metadata untouched.</p>
+          </article>
+          <article class="info-card">
+            <h3>Tamper &amp; Corruption Guard</h3>
+            <p>A 13-byte <code>CHM1</code> magic header prevents false positives (2⁻³² chance) while CRC-32 verifies every payload byte.</p>
+          </article>
+          <article class="info-card">
+            <h3>Zero Uploads, Zero Bloat</h3>
+            <p>Powered purely by native browser APIs under a strict Content Security Policy. Your audio and secrets stay on your device.</p>
+          </article>
+        </div>
+      </section>
+
+      <aside class="callout" aria-label="Important security note">
+        <strong>Good to know:</strong> Messaging apps and streaming platforms that re-encode audio will strip frame-header data.
+        Always share the original downloaded <code>-stego.mp3</code> file directly, and serve this app over <code>https://</code> or
+        <code>http://localhost</code> for Web Crypto API support.
+        See the <a href="./howitworks.html">technical guide</a> for architecture diagrams.
+      </aside>
+    </main>
+
+    <footer class="site-footer">
+      <span>Files never leave your browser. All parsing, encryption, and embedding run locally.</span>
+      <nav class="footer-links" aria-label="Footer">
+        <a href="./howitworks.html">Guide</a>
+      </nav>
+    </footer>
+  </div>
+
+  <script src="./js/crypto.js"></script>
+  <script src="./js/codec.js"></script>
+  <script src="./js/mp3-parser.js"></script>
+  <script src="./js/mp3-stego.js"></script>
+  <script src="./js/ui.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+
+</html>

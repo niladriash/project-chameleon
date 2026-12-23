@@ -1,0 +1,102 @@
+<p align="center">
+  <img src="./img/Chameleon-logos.webp" alt="Project Chameleon logo" width="120">
+</p>
+
+<h1 align="center">Project Chameleon</h1>
+
+<p align="center">
+  Client-side MP3 audio steganography with optional <strong>PBKDF2-SHA256 + AES-256-GCM</strong> encryption.<br>
+  Zero servers. Zero uploads. Zero external JavaScript dependencies.
+</p>
+
+---
+
+## Features
+
+- **100% Browser-Local** — files never leave your device (`Web Crypto API`, `FileReader`, `TextEncoder`/`TextDecoder`).
+- **Authenticated Encryption** — optional password (min 8 chars) uses `PBKDF2-HMAC-SHA256` (210,000 iterations, random 16 B salt) + `AES-256-GCM` (random 12 B IV, 128-bit auth tag). Wrong passwords fail cleanly.
+- **Two Payload Types** — hide plain UTF-8 **text messages** or arbitrary small **binary files** (with filename & MIME header).
+- **Compression Before Encrypt** — native `CompressionStream('deflate-raw')` runs automatically before encryption when smaller (~2–3× capacity for text).
+- **Audio A/B Preview** — built-in `<audio controls>` lets you compare Original vs. Encoded (`-stego.mp3`) playback before downloading.
+- **Offline-First PWA** — `manifest.json` + `sw.js` service worker pre-cache the entire app shell for offline use.
+- **Three Storage Modes**:
+  - **Stealth** (`1 bit/frame`): uses only the MPEG private bit — zero changes to emphasis, copyright, or original header flags.
+  - **Standard** (`5 bits/frame`): higher frame-header capacity.
+  - **High-Capacity (`ID3v2 PRIV`)**: stores up to 20 MB inside a standard ID3v2.3/v2.4 `PRIV` frame (`owner: "chameleon\0"`) while preserving existing metadata and leaving all audio frames untouched.
+- **Keyed Frame Scattering** — optional password-derived (`SHA-256` + Fisher–Yates) payload frame permutation kills sequential frame signatures.
+- **Integrity & False-Positive Protection** — 13-byte `'CHM1'` header (`2⁻³²` false-positive rate) + IEEE `CRC-32` verification.
+- **Hardened MP3 Parser** — supports MPEG-1, MPEG-2, and MPEG-2.5 Layer III; safely skips stacked ID3v2/v2.4 footer and ID3v1 tags; single-pass offset indexing eliminates infinite loops.
+- **Lightweight & Accessible** — ~39 KB total custom JS + ~7 KB CSS, strict CSP, keyboard-accessible drag-and-drop, `aria-live` status updates, and `prefers-reduced-motion` support.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    A["MP3 File (Drop / Select)"] --> B["MP3Parser<br/>(js/mp3-parser.js)"]
+    B --> C{"'CHM1' header<br/>in frames 0..103?"}
+    C -- "No (Embed)" --> D["UTF-8 Message"]
+    D --> E{"Password set?"}
+    E -- "Yes" --> F["ChameleonCrypto<br/>PBKDF2 + AES-256-GCM"]
+    E -- "No" --> G["MP3Stego.embed()<br/>CRC-32 + 1 or 5 bits/frame"]
+    F --> G
+    G --> H["Download *-stego.mp3"]
+    C -- "Yes (Extract)" --> I["MP3Stego.extract()<br/>Verify CRC-32"]
+    I --> J{"Encrypted flag?"}
+    J -- "Yes" --> K["ChameleonCrypto.decrypt()"]
+    J -- "No" --> L["Display & Copy Text"]
+    K --> L
+```
+
+## Project Layout
+
+```text
+├── index.html               # Main landing page & studio (CSP + PWA manifest)
+├── howitworks.html          # Technical guide & flow diagrams
+├── manifest.json            # Web app manifest (PWA)
+├── sw.js                    # Offline-first service worker
+├── package.json             # Zero-dependency scripts (test, check, serve)
+├── SECURITY.md              # Threat model & cryptographic design
+├── .github/workflows/ci.yml # Automated syntax, unit test & link checks
+├── css/
+│   └── style.css            # Dependency-free responsive dark theme
+├── js/
+│   ├── crypto.js            # Web Crypto API (PBKDF2-SHA256 + AES-256-GCM)
+│   ├── codec.js             # deflate-raw compression + binary file envelope
+│   ├── mp3-parser.js        # Hardened MPEG-1/2/2.5 Layer III parser
+│   ├── mp3-stego.js         # 'CHM1' stego engine + CRC-32
+│   ├── ui.js                # Drag/drop, UTF-8 byte counter, clipboard, downloads
+│   └── app.js               # Controller (zero inline handlers)
+├── img/                     # WebP diagrams & logo + SVG icon + favicon
+└── tests/
+    ├── test-core.js         # Parser, stego, crypto & E2E tests
+    ├── test-ui.js           # UTF-8 truncation & formatting utility tests
+    └── test-features.js     # Compression, file envelope, MPEG-2.5 & resync tests
+```
+
+## Binary Format
+
+Frames `0..103` store a 13-byte header in the **MPEG private bit only** (1 bit/frame):
+
+| Offset | Size | Field |
+| --- | --- | --- |
+| `0` | 4 B | Magic bytes `'CHM1'` (`0x43 0x48 0x4D 0x31`) |
+| `4` | 1 B | Flags (`0x01` encrypted, `0x02` deflated, `0x04` stealth, `0x08` file envelope, `0x10` scattered) |
+| `5` | 4 B | Payload length (`uint32` big-endian) |
+| `9` | 4 B | IEEE `CRC-32` checksum of payload bytes |
+
+Payload frames start at frame `104` (1 or 5 bits/frame depending on mode).
+
+## Run Locally & Test
+
+```sh
+# Serve locally (required for Web Crypto API on localhost)
+npm run serve
+
+# Syntax check + run all unit tests (Node.js 18+)
+npm run check
+npm test
+```
+
+## Security
+
+See [SECURITY.md](./SECURITY.md) for the cryptographic specification, threat model, and steganography limitations (including re-encoding/transcoding caveats).

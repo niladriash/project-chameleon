@@ -1,0 +1,16 @@
+{
+  "name": "Project Chameleon",
+  "short_name": "Chameleon",
+  "description": "Hide secret messages inside MP3 frame headers locally in your browser with optional AES-256-GCM encryption.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#262239",
+  "theme_color": "#262239",
+  "icons": [
+    {
+      "src": "./img/Chameleon-logos.webp",
+      "sizes": "1200x1200",
+      "type": "image/webp"
+    }
+  ]
+}

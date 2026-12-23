@@ -1,0 +1,12 @@
+# Tooling & generated outputs
+graphify-out/
+node_modules/
+dist/
+build/
+
+# OS & editor metadata
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
