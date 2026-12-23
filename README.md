@@ -9,6 +9,14 @@
   Zero servers. Zero uploads. Zero external JavaScript dependencies.
 </p>
 
+<p align="center">
+  <img alt="Zero Dependencies" src="https://img.shields.io/badge/dependencies-0-2ecc71">
+  <img alt="Web Crypto AES-256-GCM" src="https://img.shields.io/badge/crypto-AES--256--GCM-3498db">
+  <img alt="Offline PWA" src="https://img.shields.io/badge/PWA-offline--first-138673">
+  <img alt="Tests Passing" src="https://img.shields.io/badge/tests-21%20passing-2ecc71">
+  <img alt="MIT License" src="https://img.shields.io/badge/license-MIT-f39367">
+</p>
+
 ---
 
 ## Features
@@ -27,6 +35,20 @@
 - **Integrity & False-Positive Protection** — 13-byte `'CHM1'` header (`2⁻³²` false-positive rate) + IEEE `CRC-32` verification.
 - **Hardened MP3 Parser** — supports MPEG-1, MPEG-2, and MPEG-2.5 Layer III; safely skips stacked ID3v2/v2.4 footer and ID3v1 tags; single-pass offset indexing eliminates infinite loops.
 - **Lightweight & Accessible** — ~39 KB total custom JS + ~7 KB CSS, strict CSP, keyboard-accessible drag-and-drop, `aria-live` status updates, and `prefers-reduced-motion` support.
+
+## Storage Mode Comparison
+
+| Mode | Where Data Lives | Capacity (3-min 128 kbps MP3) | Modifies Audio Header Metadata? | Keyed Scattering? | Visible to Tag Viewers? |
+| --- | --- | --- | --- | --- | --- |
+| **Stealth** | MPEG private bit (`1 bit/frame`) | ~850 B raw (~2 KB compressed) | No | Optional | No |
+| **Standard** | Header bits (`5 bits/frame`) | ~4.2 KB raw (~10 KB compressed) | Yes (copyright/original/emphasis) | Optional | No |
+| **High-Capacity** | `ID3v2.3/v2.4 PRIV` frame | Up to **20 MB** | No (0 audio frames touched) | N/A | Yes (use password) |
+
+## Flow Diagrams
+
+| Embed & Encrypt | Extract & Decrypt |
+| :---: | :---: |
+| <img src="./img/image4.webp" alt="Embedding flowchart" width="320"> | <img src="./img/image5.webp" alt="Extraction flowchart" width="320"> |
 
 ## Architecture
 
@@ -100,3 +122,7 @@ npm test
 ## Security
 
 See [SECURITY.md](./SECURITY.md) for the cryptographic specification, threat model, and steganography limitations (including re-encoding/transcoding caveats).
+
+## License
+
+Released under the [MIT License](./LICENSE).

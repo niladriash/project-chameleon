@@ -1,6 +1,7 @@
 {
   "name": "project-chameleon",
   "version": "2.0.0",
+  "license": "MIT",
   "description": "Zero-dependency client-side MP3 audio steganography with optional PBKDF2-SHA256 + AES-256-GCM encryption.",
   "private": true,
   "engines": {
