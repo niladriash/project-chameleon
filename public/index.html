@@ -70,7 +70,10 @@
           <div id="dropArea" role="button" tabindex="0" aria-label="Drop an MP3 file here or press Enter to select one">
             <img src="./assets/img/mp3.svg" class="mp3" alt="MP3 file icon">
             <span class="drop-hint">Drop an MP3 file here, or</span>
-            <button id="selectFileBtn" type="button" class="btn">Select MP3 File</button>
+            <div class="row-inline">
+              <button id="selectFileBtn" type="button" class="btn">Select MP3 File</button>
+              <button id="sampleFileBtn" type="button" class="btn btn-secondary">Try with Sample MP3</button>
+            </div>
             <input id="fileInput" type="file" accept=".mp3,audio/mpeg" class="visually-hidden">
           </div>
 
@@ -124,6 +127,7 @@
               </optgroup>
             </select>
             <p id="storageHint" class="field-hint">Frame-header mode: keeps payload invisible to casual tag viewers.</p>
+            <button id="autoSwitchBtn" type="button" class="btn btn-secondary btn-compact" hidden></button>
           </div>
 
           <label class="mode-toggle" title="Uses native deflate-raw compression before encrypting when the compressed output is smaller.">
@@ -155,6 +159,7 @@
               <label for="stegoAudio">B · Encoded (-stego.mp3)</label>
               <audio id="stegoAudio" controls preload="metadata"></audio>
             </div>
+            <div id="inspectorBox" class="inspector-box" hidden></div>
           </div>
         </section>
 

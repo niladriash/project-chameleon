@@ -1,7 +1,7 @@
 /* Project Chameleon — Offline-first Service Worker */
 "use strict";
 
-const CACHE_NAME = "chameleon-v8";
+const CACHE_NAME = "chameleon-v9";
 const APP_SHELL = [
     "./",
     "./guide/",

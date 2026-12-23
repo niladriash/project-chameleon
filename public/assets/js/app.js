@@ -29,6 +29,7 @@
         dropSection: document.getElementById("dropSection"),
         dropArea: document.getElementById("dropArea"),
         selectFileBtn: document.getElementById("selectFileBtn"),
+        sampleFileBtn: document.getElementById("sampleFileBtn"),
         fileInput: document.getElementById("fileInput"),
 
         embedSection: document.getElementById("embedSection"),
@@ -43,6 +44,7 @@
         secretFileMeta: document.getElementById("secretFileMeta"),
         storageMode: document.getElementById("storageMode"),
         storageHint: document.getElementById("storageHint"),
+        autoSwitchBtn: document.getElementById("autoSwitchBtn"),
         compressToggle: document.getElementById("compressToggle"),
         scatterWrap: document.getElementById("scatterWrap"),
         scatterToggle: document.getElementById("scatterToggle"),
@@ -56,6 +58,7 @@
         origAudio: document.getElementById("origAudio"),
         stegoAudioWrap: document.getElementById("stegoAudioWrap"),
         stegoAudio: document.getElementById("stegoAudio"),
+        inspectorBox: document.getElementById("inspectorBox"),
 
         extractSection: document.getElementById("extractSection"),
         extractFileMeta: document.getElementById("extractFileMeta"),
@@ -84,6 +87,8 @@
         el.stegoAudio.load();
         el.stegoAudioWrap.hidden = true;
         el.downloadStegoBtn.hidden = true;
+        el.inspectorBox.textContent = "";
+        el.inspectorBox.hidden = true;
     }
 
     function clearOrigPreview() {
@@ -181,6 +186,85 @@
         return Math.max(0, rawCap - overhead);
     }
 
+    function createSampleMp3File() {
+        // Silent CBR MPEG-1 Layer III (128 kbps, 44.1 kHz, 417 B/frame, 320 frames ≈ 8.4 s).
+        var header = [0xFF, 0xFB, 0x90, 0x00];
+        var frameLen = 417;
+        var frameCount = 320;
+        var buf = new Uint8Array(frameCount * frameLen);
+        for (var i = 0; i < frameCount; i++) {
+            buf.set(header, i * frameLen);
+        }
+        return new File([buf], "sample-chameleon.mp3", { type: "audio/mpeg" });
+    }
+
+    async function sha256Hex(buffer) {
+        var digest = await crypto.subtle.digest("SHA-256", buffer);
+        var bytes = new Uint8Array(digest);
+        var hex = "";
+        for (var i = 0; i < bytes.length; i++) {
+            hex += bytes[i].toString(16).padStart(2, "0");
+        }
+        return hex;
+    }
+
+    function renderInspector(origSize, encSize, summary, origHash, encHash) {
+        el.inspectorBox.textContent = "";
+        var delta = encSize - origSize;
+        var deltaLabel = delta === 0 ? "0 B" : (delta > 0 ? "+" : "-") + UI.formatBytes(Math.abs(delta));
+        var rows = [
+            ["Size diff", UI.formatBytes(origSize) + " → " + UI.formatBytes(encSize) + " (" + deltaLabel + ")", ""],
+            ["Header / Mode", summary, ""],
+            ["Original SHA-256", origHash, "inspector-hash"],
+            ["Encoded SHA-256", encHash, "inspector-hash"]
+        ];
+        rows.forEach(function (item) {
+            var row = document.createElement("div");
+            row.className = "inspector-row";
+            var label = document.createElement("span");
+            label.className = "inspector-label";
+            label.textContent = item[0] + ":";
+            var val = document.createElement("span");
+            if (item[2]) val.className = item[2];
+            val.textContent = item[1];
+            row.appendChild(label);
+            row.appendChild(val);
+            el.inspectorBox.appendChild(row);
+        });
+        el.inspectorBox.hidden = false;
+    }
+
+    function updateAutoSwitch(neededBytes, maxBytes) {
+        if (!state.stego || neededBytes <= maxBytes) {
+            el.autoSwitchBtn.hidden = true;
+            el.autoSwitchBtn.removeAttribute("data-target-mode");
+            return;
+        }
+        var choice = getStorageChoice();
+        var overhead = el.encPwd.value.length > 0 ? CryptoMod.OVERHEAD_BYTES : 0;
+        var candidates = [
+            { mode: "standard", label: "Standard", cap: Math.max(0, state.stego.getCapacityBytes(false) - overhead), rank: 1 },
+            { mode: "inter-frame", label: "Inter-Frame", cap: Math.max(0, state.stego.getInterFrameCapacityBytes() - overhead), rank: 2 },
+            { mode: "eof-append", label: "EOF Append", cap: Math.max(0, Stego.EOF_MAX_PAYLOAD - overhead), rank: 3 },
+            { mode: "id3-priv", label: "ID3v2 PRIV", cap: Math.max(0, Stego.ID3_MAX_PAYLOAD - overhead), rank: 4 }
+        ];
+        var curRank = choice.mode === "stealth" ? 0
+            : choice.mode === "standard" ? 1
+            : choice.mode === "inter-frame" ? 2
+            : choice.mode === "eof-append" ? 3 : 4;
+        var pick = candidates.find(function (c) {
+            return c.rank > curRank && neededBytes <= c.cap;
+        });
+        if (!pick) {
+            el.autoSwitchBtn.hidden = true;
+            el.autoSwitchBtn.removeAttribute("data-target-mode");
+            return;
+        }
+        el.autoSwitchBtn.dataset.targetMode = pick.mode;
+        el.autoSwitchBtn.textContent = "Switch to " + pick.label + " (fits " + UI.formatBytes(neededBytes) + ")";
+        el.autoSwitchBtn.hidden = false;
+    }
+
     function updateCounter() {
         var choice = getStorageChoice();
         var maxBytes = getEffectiveCapacity();
@@ -194,21 +278,19 @@
                 "Selected file envelope: " + UI.formatBytes(packedSize) + " · Max: " + capLabel +
                 (el.compressToggle.checked ? " (compressed on embed)" : "") + note;
             el.byteCounter.classList.toggle("is-full", !el.compressToggle.checked && packedSize > maxBytes);
+            updateAutoSwitch(packedSize, maxBytes);
             return;
         }
 
         var byteLen = UI.getUtf8ByteLength(el.embedMessage.value);
-        // Allow typing beyond raw capacity when compression is enabled or in high-capacity modes.
-        if (!choice.isHighCap && !el.compressToggle.checked && byteLen > maxBytes) {
-            el.embedMessage.value = UI.truncateUtf8(el.embedMessage.value, maxBytes);
-            byteLen = UI.getUtf8ByteLength(el.embedMessage.value);
-        }
         var remaining = maxBytes - byteLen;
         el.byteCounter.textContent =
             (remaining >= 0
                 ? "Remaining: " + (choice.isHighCap ? UI.formatBytes(remaining) : remaining + " B") + " / " + capLabel
-                : "Raw: " + byteLen + " / " + maxBytes + " bytes (will compress on embed)") + note;
-        el.byteCounter.classList.toggle("is-full", !choice.isHighCap && remaining <= 0 && maxBytes > 0);
+                : "Raw: " + byteLen + " / " + maxBytes + " bytes" +
+                  (el.compressToggle.checked ? " (will compress on embed)" : " (exceeds capacity)")) + note;
+        el.byteCounter.classList.toggle("is-full", remaining < 0 || (!choice.isHighCap && remaining === 0 && maxBytes > 0));
+        updateAutoSwitch(byteLen, maxBytes);
     }
 
     function describeMeta(meta) {
@@ -430,12 +512,33 @@
             var modeLabel = choice.isFrameHeader
                 ? (choice.stealth ? "Stealth" : "Standard") + (wantScatter ? " + Scattered" : "")
                 : formatStorageLabel({ storage: choice.storage, stealth: false });
+            var summaryParts = [
+                "CHM1",
+                modeLabel,
+                finalPayload.length + " B payload",
+                compResult.compressed ? "Compressed" : "Raw",
+                password ? "AES-256-GCM" : "Unencrypted"
+            ];
+            if (window.crypto && window.crypto.subtle) {
+                var encBuf = await state.encodedBlob.arrayBuffer();
+                var hashes = await Promise.all([
+                    sha256Hex(state.originalBuffer),
+                    sha256Hex(encBuf)
+                ]);
+                renderInspector(
+                    state.originalBuffer.byteLength,
+                    state.encodedBlob.size,
+                    summaryParts.join(" · "),
+                    hashes[0],
+                    hashes[1]
+                );
+            }
             UI.showStatus(
                 el.status,
                 "Embedded " + finalPayload.length + " B" + ratioNote + " · " +
                 modeLabel +
                 (password ? " · AES-256-GCM" : " · unencrypted") +
-                ". Compare A/B playback below, then download " + state.encodedFileName + ".",
+                ". Compare A/B playback & inspector below, then download " + state.encodedFileName + ".",
                 "success"
             );
         } catch (err) {
@@ -549,6 +652,22 @@
 
         el.selectFileBtn.addEventListener("click", function () {
             el.fileInput.click();
+        });
+        el.sampleFileBtn.addEventListener("click", function () {
+            handleFile(createSampleMp3File());
+        });
+        el.autoSwitchBtn.addEventListener("click", function () {
+            var target = el.autoSwitchBtn.dataset.targetMode;
+            if (!target) return;
+            el.storageMode.value = target;
+            clearEncodedPreview();
+            updateStorageUI();
+            updateCounter();
+            UI.showStatus(
+                el.status,
+                "Switched algorithm to " + formatStorageLabel(getStorageChoice()) + ".",
+                "info"
+            );
         });
         el.fileInput.addEventListener("change", function () {
             var file = el.fileInput.files && el.fileInput.files[0];
