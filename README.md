@@ -127,6 +127,41 @@ npm run check
 npm test
 ```
 
+## CLI Usage
+
+Project Chameleon ships a zero-dependency CLI (`cli.js`) that reuses the same `public/assets/js/*` engine as the web app.
+
+### Install / Run Options
+
+```sh
+# 1. Run directly (Node.js >=18)
+node cli.js --help
+
+# 2. Global install on PATH (<50 KB, requires Node.js >=18)
+npm link        # or: npm i -g .
+chameleon --help
+
+# 3. Standalone single binary (no Node required)
+# Download from GitHub Releases (win-x64, linux-x64, macos-arm64), or build locally (Node 26+):
+npm run build:sea
+```
+
+### Commands
+
+```sh
+# Inspect MP3 metadata, capacities, SHA-256, and any embedded CHM1 payload
+chameleon info track.mp3
+
+# Embed an encrypted, scattered text message (mode: stealth|standard|inter-frame|eof-append|id3-priv)
+chameleon embed track.mp3 -m "secret note" --mode standard --scatter -p "strong-password"
+
+# Embed a binary file using EOF Append (password via env avoids shell history)
+CHAMELEON_PASSWORD="strong-password" chameleon embed track.mp3 -f secret.pdf --mode eof-append -o out.mp3
+
+# Extract text to stdout (or pass -o <path> for file/text output; --force allows overwrite)
+chameleon extract track-stego.mp3 -p "strong-password"
+```
+
 ## Security
 
 See [SECURITY.md](./SECURITY.md) for the cryptographic specification, threat model, and steganography limitations (including re-encoding/transcoding caveats).
@@ -134,3 +169,15 @@ See [SECURITY.md](./SECURITY.md) for the cryptographic specification, threat mod
 ## License
 
 Released under the [MIT License](./LICENSE).
+
+## How AI Was Used in This Project
+
+Project Chameleon itself contains **no AI or ML at runtime** — it runs purely on deterministic browser/Node APIs (`Web Crypto`, `CompressionStream`, binary MP3 parsing).
+
+AI coding assistants were used during development under human direction and review for:
+- **Architecture & refactoring** — hardening the MP3 parser, adding storage modes (`ID3v2 PRIV`, `EOF Append`, `Inter-Frame Padding`), splitting `mp3-stego.js` into focused modules (`stego-header.js`, `stego-backends.js`, `mp3-stego.js`), and keeping the codebase zero-dependency under strict CSP.
+- **UI & tooling** — implementing the sample MP3 generator, byte diff / SHA-256 inspector, 1-click capacity auto-switch, standalone `cli.js`, and the native Node `--build-sea` packaging script.
+- **Verification & automation** — writing/running `node:test` unit and E2E smoke tests, CSP checks, documentation updates, and GitHub Actions workflows (Pages deploy & multi-OS binary releases).
+- **Code navigation** — maintaining a local AST knowledge graph (`graphify-out/`, gitignored) to scope edits cleanly.
+
+All cryptographic design choices, releases, and final changes were reviewed and verified against automated tests before publishing.
