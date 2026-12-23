@@ -10,6 +10,11 @@
 </p>
 
 <p align="center">
+  <a href="https://niladriash.github.io/project-chameleon/"><strong>Live Demo →</strong></a> ·
+  <a href="https://niladriash.github.io/project-chameleon/guide/"><strong>Technical Guide</strong></a>
+</p>
+
+<p align="center">
   <img alt="Zero Dependencies" src="https://img.shields.io/badge/dependencies-0-2ecc71">
   <img alt="Web Crypto AES-256-GCM" src="https://img.shields.io/badge/crypto-AES--256--GCM-3498db">
   <img alt="Offline PWA" src="https://img.shields.io/badge/PWA-offline--first-138673">
